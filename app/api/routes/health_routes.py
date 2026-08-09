@@ -1,6 +1,4 @@
 from fastapi import APIRouter
-from app.schemas.health_models import PerfilSalud
-from app.infrastructure.prolog_engine import obtener_recomendaciones_desde_prolog
 
 router = APIRouter()
 
@@ -11,7 +9,6 @@ def root():
         "message": "API funcionando correctamente",
         "endpoints": [
             {"method": "GET", "path": "/", "description": "Estado general de la API"},
-            {"method": "POST", "path": "/recommendations", "description": "Genera recomendaciones de salud"},
             {"method": "POST", "path": "/users", "description": "Crea un usuario"},
             {"method": "POST", "path": "/login", "description": "Verifica credenciales y devuelve el usuario"},
             {"method": "POST", "path": "/profiles", "description": "Crea un perfil de salud para un usuario"},
@@ -22,8 +19,3 @@ def root():
             {"method": "GET", "path": "/progress/{user_id}", "description": "Lista el progreso registrado de un usuario"},
         ],
     }
-
-
-@router.post("/recommendations")
-def obtener_recomendaciones(perfil: PerfilSalud):
-    return obtener_recomendaciones_desde_prolog(perfil)

@@ -1,11 +1,10 @@
 import json
+import os
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
 load_dotenv()
-
-client = genai.Client()
 
 
 def humanizar_recomendacion(datos_prolog: dict) -> str:
@@ -13,6 +12,9 @@ def humanizar_recomendacion(datos_prolog: dict) -> str:
 
     humanizada y empática mediante Gemini.
     """
+    if not os.getenv("GEMINI_API_KEY"):
+        return "No se pudo generar la explicación: falta configurar GEMINI_API_KEY en el archivo .env."
+
     datos_limpios = datos_prolog.copy()
 
     if hasattr(datos_limpios.get("perfil"), "model_dump"):
@@ -31,6 +33,7 @@ def humanizar_recomendacion(datos_prolog: dict) -> str:
     )
 
     try:
+        client = genai.Client()
         response = client.models.generate_content(
             model="gemini-3.6-flash",
             contents=f"Datos estructurados de Prolog: {json_str}",
