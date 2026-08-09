@@ -153,6 +153,37 @@ def obtener_recomendaciones_usuario(user_id: int, db: Session = Depends(get_db))
     }
 
 
+@router.get("/recommendations/{user_id}/history")
+def obtener_historial_recomendaciones(user_id: int, db: Session = Depends(get_db)):
+    _get_usuario_or_404(db, user_id)
+    perfiles = (
+        db.query(PerfilSaludDB)
+        .filter(PerfilSaludDB.usuario_id == user_id)
+        .order_by(PerfilSaludDB.fecha_registro.desc())
+        .all()
+    )
+
+    # llama a Gemini una vez por perfil historico; en un escenario real con
+    # historiales largos esto deberia cachear o limitar la cantidad de perfiles
+    historial = []
+    for perfil in perfiles:
+        perfil_pydantic = PerfilSalud(
+            condiciones=[c.codigo for c in perfil.condiciones],
+            nivel_actividad=perfil.nivel_actividad,
+            objetivo=perfil.objetivo,
+            nivel_estres=perfil.nivel_estres,
+        )
+        resultado_prolog = obtener_recomendaciones_desde_prolog(perfil_pydantic)
+        explicacion_humanizada = humanizar_recomendacion(resultado_prolog)
+        historial.append({
+            "fecha_registro": perfil.fecha_registro,
+            "resultado_estructurado": resultado_prolog,
+            "explicacion_humanizada": explicacion_humanizada,
+        })
+
+    return historial
+
+
 @router.post("/progress", response_model=ProgresoResponse, status_code=status.HTTP_201_CREATED)
 def registrar_progreso(payload: ProgresoCreate, db: Session = Depends(get_db)):
     _get_usuario_or_404(db, payload.usuario_id)
